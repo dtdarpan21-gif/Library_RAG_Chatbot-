@@ -1,0 +1,35 @@
+# Core Framework
+fastapi>=0.104.1
+uvicorn[standard]>=0.24.0
+gradio>=4.44.0
+pydantic>=2.5.0
+python-multipart>=0.0.6
+
+# LangChain Ecosystem  
+langchain>=0.1.0
+langchain-core>=0.1.0
+langchain-community>=0.0.10
+langchain-google-vertexai>=1.0.8
+langgraph>=0.0.20
+
+# Google Cloud
+google-cloud-aiplatform>=1.38.1
+google-cloud-storage>=2.10.0
+google-auth>=2.23.4
+
+# Vector Database
+chromadb>=0.4.18
+faiss-cpu>=1.7.4
+
+# Document Processing
+pypdf>=3.17.1
+python-docx>=1.1.0
+unstructured>=0.11.6
+tiktoken>=0.5.2
+
+# Utilities
+python-dotenv>=1.0.0
+requests>=2.31.0
+numpy>=1.24.3
+
+pandas>=2.1.4

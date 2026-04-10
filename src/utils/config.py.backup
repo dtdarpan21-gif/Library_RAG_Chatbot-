@@ -1,0 +1,70 @@
+"""Configuration management for RAG Chatbot."""
+
+import os
+import logging
+from pathlib import Path
+from typing import List, Optional
+from pydantic import Field
+from pydantic_settings import BaseSettings  # FIXED IMPORT
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment variables."""
+    
+    # Google Cloud Settings
+    project_id: str = Field(..., env="PROJECT_ID")
+    location: str = Field(default="us-central1", env="LOCATION")
+    google_credentials: Optional[str] = Field(default=None, env="GOOGLE_APPLICATION_CREDENTIALS")
+    
+    # Vertex AI Settings
+    model_name: str = Field(default="gemini-2.0-flash-001", env="MODEL_NAME")
+    embedding_model: str = Field(default="text-embedding-004", env="EMBEDDING_MODEL")
+    
+    # Vector Database Settings
+    vector_db_type: str = Field(default="chroma", env="VECTOR_DB_TYPE")
+    chroma_persist_directory: str = Field(default="./data/vectordb", env="CHROMA_PERSIST_DIRECTORY")
+    
+    # Application Settings
+    app_name: str = Field(default="RAG Chatbot", env="APP_NAME")
+    version: str = Field(default="1.0.0", env="VERSION")
+    debug: bool = Field(default=False, env="DEBUG")
+    log_level: str = Field(default="INFO", env="LOG_LEVEL")
+    
+    # Gradio Settings
+    gradio_server_name: str = Field(default="0.0.0.0", env="GRADIO_SERVER_NAME")
+    gradio_server_port: int = Field(default=7860, env="GRADIO_SERVER_PORT")
+    gradio_share: bool = Field(default=False, env="GRADIO_SHARE")
+    
+    # Security Settings
+    allowed_file_types: List[str] = Field(default=["pdf", "txt", "docx", "md"], env="ALLOWED_FILE_TYPES")
+    max_file_size_mb: int = Field(default=10, env="MAX_FILE_SIZE_MB")
+    max_context_length: int = Field(default=8000, env="MAX_CONTEXT_LENGTH")
+    
+    # RAG Settings
+    chunk_size: int = Field(default=1000, env="CHUNK_SIZE")
+    chunk_overlap: int = Field(default=200, env="CHUNK_OVERLAP")
+    similarity_top_k: int = Field(default=3, env="SIMILARITY_TOP_K")
+    
+    model_config = {"env_file": ".env", "case_sensitive": False}  # Updated for Pydantic v2
+
+def get_settings() -> Settings:
+    """Get application settings."""
+    return Settings()
+
+def setup_directories():
+    """Create necessary directories if they don't exist."""
+    directories = [
+        "data/uploads",
+        "data/vectordb", 
+        "logs"
+    ]
+    
+    for directory in directories:
+        Path(directory).mkdir(parents=True, exist_ok=True)
+
+# Global settings instance
+settings = get_settings()
+setup_directories()

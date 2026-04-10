@@ -1,0 +1,68 @@
+#!/bin/bash
+
+# RAG Chatbot Deployment using Cloud Build
+set -e
+
+echo "🚀 Deploying RAG Chatbot using Google Cloud Build"
+echo "================================================="
+
+# Load environment variables
+if [ -f .env ]; then
+    set -a
+    source <(grep -E '^[A-Z_]+=.*' .env | sed 's/^/export /')
+    set +a
+fi
+
+# Check required variables
+if [ -z "$PROJECT_ID" ]; then
+    echo "📋 Please enter your GCP Project ID:"
+    read -r PROJECT_ID
+fi
+
+REGION=${REGION:-"us-central1"}
+SERVICE_NAME="rag-chatbot"
+IMAGE_NAME="$REGION-docker.pkg.dev/$PROJECT_ID/rag-chatbot/$SERVICE_NAME"
+
+echo "🔧 Configuration:"
+echo "  Project ID: $PROJECT_ID"
+echo "  Region: $REGION"
+echo "  Service Name: $SERVICE_NAME"
+echo "  Image: $IMAGE_NAME"
+
+# Enable Cloud Build API
+echo "🔌 Enabling Cloud Build API..."
+gcloud services enable cloudbuild.googleapis.com --project=$PROJECT_ID
+
+# Build using Cloud Build (no local Docker required)
+echo "🐳 Building image using Cloud Build..."
+gcloud builds submit --tag $IMAGE_NAME --project=$PROJECT_ID
+
+# Deploy to Cloud Run
+echo "🚀 Deploying to Cloud Run..."
+gcloud run deploy $SERVICE_NAME \
+    --image $IMAGE_NAME \
+    --platform managed \
+    --region $REGION \
+    --allow-unauthenticated \
+    --service-account "rag-chatbot-sa@$PROJECT_ID.iam.gserviceaccount.com" \
+    --memory 4Gi \
+    --cpu 2 \
+    --timeout 3600 \
+    --concurrency 1000 \
+    --max-instances 10 \
+    --set-env-vars "PROJECT_ID=$PROJECT_ID,LOCATION=$REGION,GOOGLE_APPLICATION_CREDENTIALS=/app/service-account-key.json" \
+    --port 8080 \
+    --project=$PROJECT_ID
+
+# Get service URL
+SERVICE_URL=$(gcloud run services describe $SERVICE_NAME --region $REGION --format 'value(status.url)' --project=$PROJECT_ID)
+
+echo ""
+echo "🎉 Deployment completed successfully!"
+echo ""
+echo "🔗 Your RAG Chatbot is available at:"
+echo "   $SERVICE_URL"
+echo ""
+echo "📊 Useful commands:"
+echo "   View logs: gcloud logs read --follow --filter='resource.type=\"cloud_run_revision\"' --project=$PROJECT_ID"
+echo "   Update service: gcloud run services update $SERVICE_NAME --region $REGION --project=$PROJECT_ID"
